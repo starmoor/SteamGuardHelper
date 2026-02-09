@@ -1,0 +1,9 @@
+Package: com.steamguard.helper
+Name: SteamGuardHelper
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Steam Guard 令牌导入、导出与多账号切换助手（支持 roothide / rootless / IPA 重签）
+Maintainer: SteamGuardHelper
+Author: SteamGuardHelper
+Section: Tweaks
+Depends: firmware (>= 15.0)
