@@ -7,6 +7,45 @@ cd "$ROOT_DIR"
 DIST_DIR="$ROOT_DIR/dist"
 mkdir -p "$DIST_DIR"
 
+SOURCES=(
+    src/Core/SGTOTPGenerator.m
+    src/Core/SGTokenModel.m
+    src/Core/SGTokenParser.m
+    src/Core/SGKeychainStore.m
+    src/Core/SGAuthContextReader.m
+    src/UI/SGTheme.m
+    src/UI/SGImportViewController.m
+    src/UI/SGManagerViewController.m
+    src/Hook/SGEntryInjector.m
+)
+
+build_dylib_xcode() {
+    echo "=== Building standalone arm64 dylib with Xcode (no Theos required) ==="
+    local sdk
+    sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+    xcrun --sdk iphoneos clang \
+        -arch arm64 \
+        -isysroot "$sdk" \
+        -miphoneos-version-min=15.0 \
+        -dynamiclib \
+        -fobjc-arc \
+        -O2 \
+        -Isrc \
+        -Wall -Wextra -Wno-unused-parameter \
+        -install_name "@rpath/SteamGuardHelper.dylib" \
+        -framework UIKit \
+        -framework Foundation \
+        -framework Security \
+        -framework QuartzCore \
+        -framework UniformTypeIdentifiers \
+        "${SOURCES[@]}" \
+        -o "$DIST_DIR/SteamGuardHelper.dylib"
+    if command -v codesign >/dev/null 2>&1; then
+        codesign -f -s - "$DIST_DIR/SteamGuardHelper.dylib" >/dev/null 2>&1 || true
+    fi
+    echo "Output dylib: $DIST_DIR/SteamGuardHelper.dylib"
+}
+
 build_scheme() {
     local scheme="$1"
     local theos_dir="$2"
@@ -32,6 +71,9 @@ build_scheme() {
 TARGET_SCHEME="${1:-all}"
 
 case "$TARGET_SCHEME" in
+    dylib)
+        build_dylib_xcode
+        ;;
     roothide)
         build_scheme "roothide" "${THEOS_ROOTHIDE:-$HOME/theos-roothide}"
         ;;
@@ -43,7 +85,7 @@ case "$TARGET_SCHEME" in
         build_scheme "roothide" "${THEOS_ROOTHIDE:-$HOME/theos-roothide}"
         ;;
     *)
-        echo "Usage: $0 [all|roothide|rootless]"
+        echo "Usage: $0 [all|dylib|roothide|rootless]"
         exit 1
         ;;
 esac
