@@ -4,6 +4,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 // MARK: - Plugin & Host Identity
 static NSString * const kSGHelperVersionString       = @"0.1.0";
+static NSString * const kSGHelperAuthor              = @"starmoor";
+static NSString * const kSGHelperLicense             = @"MIT";
+static NSString * const kSGHelperGitHubURL           = @"https://github.com/starmoor/SteamGuardHelper";
 static NSString * const kSGSteamBundleID             = @"com.valvesoftware.Steam";
 
 // MARK: - Native iOS Steam Keychain Contract

@@ -2,10 +2,22 @@
 #import "SGAccountCell.h"
 #import "SGImportViewController.h"
 #import "SGTheme.h"
+#import "Core/SGConstants.h"
 #import "Core/SGKeychainStore.h"
 #import "Core/SGAuthContextReader.h"
 #import "Core/SGTOTPGenerator.h"
 #import "Core/SGTokenModel.h"
+
+static NSString *SGLocalizedAbout(NSString *zh, NSString *en, NSString *ru) {
+    NSString *lang = [[NSLocale preferredLanguages].firstObject lowercaseString] ?: @"en";
+    if ([lang hasPrefix:@"zh"]) {
+        return zh;
+    }
+    if ([lang hasPrefix:@"ru"]) {
+        return ru;
+    }
+    return en;
+}
 
 @interface SGManagerViewController () <UITableViewDataSource, UITableViewDelegate>
 
@@ -416,12 +428,42 @@
     [sheet addAction:[UIAlertAction actionWithTitle:@"复制 iOS 整包 JSON" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
         [self exportIOSBundleAsFile:NO];
     }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:SGLocalizedAbout(@"关于 SteamGuardHelper", @"About SteamGuardHelper", @"О SteamGuardHelper")
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *a) {
+        [self didTapAbout];
+    }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
 
     if (sheet.popoverPresentationController) {
         sheet.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItems.firstObject;
     }
     [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)didTapAbout {
+    NSString *title = SGLocalizedAbout(@"关于 SteamGuardHelper", @"About SteamGuardHelper", @"О SteamGuardHelper");
+    NSString *message = [NSString stringWithFormat:@"%@: %@\n%@: %@\n%@: %@\nGitHub: %@",
+                         SGLocalizedAbout(@"版本", @"Version", @"Версия"), kSGHelperVersionString,
+                         SGLocalizedAbout(@"作者", @"Author", @"Автор"), kSGHelperAuthor,
+                         SGLocalizedAbout(@"协议", @"License", @"Лицензия"), kSGHelperLicense,
+                         kSGHelperGitHubURL];
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:SGLocalizedAbout(@"打开 GitHub", @"Open GitHub", @"Открыть GitHub")
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *a) {
+        NSURL *url = [NSURL URLWithString:kSGHelperGitHubURL];
+        if (url) {
+            [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
+        }
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:SGLocalizedAbout(@"好", @"OK", @"ОК")
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)didTapCopyCode {
