@@ -1,11 +1,9 @@
 #import "SGKeychainStore.h"
+#import "SGConstants.h"
 #import "SGDiagnostics.h"
 #import <Security/Security.h>
 
 NSString * const SGKeychainErrorDomain = @"com.steamguard.helper.keychain";
-
-static NSString * const kSGKeychainService = @"app:no-auth";
-static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
 
 @implementation SGKeychainStore
 
@@ -115,7 +113,7 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
         return nil;
     }
     if (rawData.length == 0) {
-        return [@{ @"accounts": [NSMutableDictionary dictionary] } mutableCopy];
+        return [@{ kSGKeychainRootAccountsKey: [NSMutableDictionary dictionary] } mutableCopy];
     }
 
     NSError *jsonError = nil;
@@ -130,8 +128,8 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     }
 
     NSMutableDictionary *root = (NSMutableDictionary *)obj;
-    if (![root[@"accounts"] isKindOfClass:[NSMutableDictionary class]]) {
-        root[@"accounts"] = [NSMutableDictionary dictionary];
+    if (![root[kSGKeychainRootAccountsKey] isKindOfClass:[NSMutableDictionary class]]) {
+        root[kSGKeychainRootAccountsKey] = [NSMutableDictionary dictionary];
     }
     return root;
 }
@@ -141,7 +139,7 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     if (!root) {
         return nil;
     }
-    NSDictionary *accounts = root[@"accounts"];
+    NSDictionary *accounts = root[kSGKeychainRootAccountsKey];
     NSMutableArray<SGTokenModel *> *tokens = [NSMutableArray arrayWithCapacity:accounts.count];
     for (NSString *steamID in accounts) {
         id entry = accounts[steamID];
@@ -180,7 +178,7 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     if (!root) {
         return NO;
     }
-    NSMutableDictionary *accounts = root[@"accounts"];
+    NSMutableDictionary *accounts = root[kSGKeychainRootAccountsKey];
     for (SGTokenModel *token in tokens) {
         if (token.steamID.length == 0) {
             continue;
@@ -198,7 +196,7 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     if (!root) {
         return NO;
     }
-    NSMutableDictionary *accounts = root[@"accounts"];
+    NSMutableDictionary *accounts = root[kSGKeychainRootAccountsKey];
     [accounts removeObjectForKey:steamID];
     return [self saveStateDictionary:root error:error];
 }

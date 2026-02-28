@@ -1,4 +1,5 @@
 #import "SGTokenModel.h"
+#import "SGConstants.h"
 #import "SGTOTPGenerator.h"
 
 static NSString *SGStringValue(id value) {
@@ -55,15 +56,15 @@ static NSString *SGStringValue(id value) {
 
     SGTokenModel *model = [[SGTokenModel alloc] init];
     model.steamID = SGStringValue(steamID);
-    model.sharedSecret = [SGStringValue(dict[@"shared_secret"]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    model.serialNumber = SGStringValue(dict[@"serial_number"]);
-    model.revocationCode = SGStringValue(dict[@"revocation_code"]);
-    model.uri = SGStringValue(dict[@"uri"]);
+    model.sharedSecret = [SGStringValue(dict[kSGFieldSharedSecret]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    model.serialNumber = SGStringValue(dict[kSGFieldSerialNumber]);
+    model.revocationCode = SGStringValue(dict[kSGFieldRevocationCode]);
+    model.uri = SGStringValue(dict[kSGFieldURI]);
 
-    NSString *serverTimeStr = SGStringValue(dict[@"server_time"]);
+    NSString *serverTimeStr = SGStringValue(dict[kSGFieldServerTime]);
     model.serverTime = serverTimeStr.length > 0 ? serverTimeStr : [NSString stringWithFormat:@"%.0f", [[NSDate date] timeIntervalSince1970]];
 
-    model.accountName = SGStringValue(dict[@"account_name"]);
+    model.accountName = SGStringValue(dict[kSGFieldAccountName]);
     if (model.accountName.length == 0 && model.uri.length > 0) {
         NSString *extractedName = [SGTOTPGenerator extractAccountNameFromOTPAuthURI:model.uri];
         if (extractedName.length > 0) {
@@ -71,11 +72,11 @@ static NSString *SGStringValue(id value) {
         }
     }
 
-    model.tokenGID = SGStringValue(dict[@"token_gid"]);
-    model.identitySecret = [SGStringValue(dict[@"identity_secret"]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    model.secret1 = [SGStringValue(dict[@"secret_1"]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    model.tokenGID = SGStringValue(dict[kSGFieldTokenGID]);
+    model.identitySecret = [SGStringValue(dict[kSGFieldIdentitySecret]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    model.secret1 = [SGStringValue(dict[kSGFieldSecret1]) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
-    id statusVal = dict[@"status"];
+    id statusVal = dict[kSGFieldStatus];
     if ([statusVal isKindOfClass:[NSNumber class]]) {
         model.status = [(NSNumber *)statusVal integerValue];
     } else if ([statusVal isKindOfClass:[NSString class]] && [(NSString *)statusVal length] > 0) {
@@ -89,9 +90,9 @@ static NSString *SGStringValue(id value) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         knownKeys = [NSSet setWithArray:@[
-            @"shared_secret", @"serial_number", @"revocation_code", @"uri",
-            @"server_time", @"account_name", @"token_gid", @"identity_secret",
-            @"secret_1", @"status", @"Session", @"steamid", @"steam_id"
+            kSGFieldSharedSecret, kSGFieldSerialNumber, kSGFieldRevocationCode, kSGFieldURI,
+            kSGFieldServerTime, kSGFieldAccountName, kSGFieldTokenGID, kSGFieldIdentitySecret,
+            kSGFieldSecret1, kSGFieldStatus, kSGFieldSession, kSGFieldSteamID, kSGFieldSteamIDSnake
         ]];
     });
 
@@ -126,16 +127,16 @@ static NSString *SGStringValue(id value) {
     if (self.extraFields.count > 0) {
         [dict addEntriesFromDictionary:self.extraFields];
     }
-    dict[@"shared_secret"] = self.sharedSecret ?: @"";
-    dict[@"serial_number"] = self.serialNumber ?: @"";
-    dict[@"revocation_code"] = self.revocationCode ?: @"";
-    dict[@"uri"] = [self resolvedURI];
-    dict[@"server_time"] = self.serverTime.length > 0 ? self.serverTime : [NSString stringWithFormat:@"%.0f", [[NSDate date] timeIntervalSince1970]];
-    dict[@"account_name"] = self.accountName ?: @"";
-    dict[@"token_gid"] = self.tokenGID ?: @"";
-    dict[@"identity_secret"] = self.identitySecret ?: @"";
-    dict[@"secret_1"] = self.secret1 ?: @"";
-    dict[@"status"] = @(1);
+    dict[kSGFieldSharedSecret] = self.sharedSecret ?: @"";
+    dict[kSGFieldSerialNumber] = self.serialNumber ?: @"";
+    dict[kSGFieldRevocationCode] = self.revocationCode ?: @"";
+    dict[kSGFieldURI] = [self resolvedURI];
+    dict[kSGFieldServerTime] = self.serverTime.length > 0 ? self.serverTime : [NSString stringWithFormat:@"%.0f", [[NSDate date] timeIntervalSince1970]];
+    dict[kSGFieldAccountName] = self.accountName ?: @"";
+    dict[kSGFieldTokenGID] = self.tokenGID ?: @"";
+    dict[kSGFieldIdentitySecret] = self.identitySecret ?: @"";
+    dict[kSGFieldSecret1] = self.secret1 ?: @"";
+    dict[kSGFieldStatus] = @(1);
     return dict;
 }
 
@@ -143,8 +144,8 @@ static NSString *SGStringValue(id value) {
     NSMutableDictionary *dict = [[self toIOSAccountDictionary] mutableCopy];
     unsigned long long sidNum = strtoull(self.steamID.UTF8String, NULL, 10);
     if (sidNum > 0) {
-        dict[@"Session"] = @{
-            @"SteamID": @(sidNum)
+        dict[kSGFieldSession] = @{
+            kSGFieldSessionSteamID: @(sidNum)
         };
     }
     return dict;
