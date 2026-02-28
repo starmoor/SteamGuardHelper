@@ -26,13 +26,14 @@ tweaks/steam/
 ├── ARCHITECTURE.md                 # 本文件（架构地图、Hook 清单与硬红线）
 ├── README.md                       # 面向用户的双语使用说明与导入格式示例
 ├── scripts/
-│   └── build.sh                    # 一键构建（dylib / rootless / roothide / all）
+│   └── build.sh                    # 一键构建与单测（test / dylib / rootless / roothide / all）
 ├── tests/
 │   └── test_core.m                 # macOS 本地核心逻辑单元测试（TOTP / Parser / Model）
 └── src/
     ├── Hook/
     │   └── SGEntryInjector.{h,m}   # 构造器启动、Runtime Hook RCTViewComponentView、顶栏扫描与钥匙按钮注入、弹出管理面板
     ├── Core/
+    │   ├── SGDiagnostics.{h,m}     # 统一 os_log 脱敏日志、Darwin 通知控制入口与运行时状态快照
     │   ├── SGKeychainStore.{h,m}   # 读写 iOS Steam 原生 Keychain（app:no-auth / SteamGuard_1）
     │   ├── SGAuthContextReader.{h,m} # 只读解析 React Native AsyncStorage（AuthContext_1）识别当前登录账号
     │   ├── SGTOTPGenerator.{h,m}   # 严格 Base64/Base32 编解码、HMAC-SHA1 Steam 5 位 TOTP、otpauth:// 解析
@@ -83,10 +84,8 @@ tweaks/steam/
 ### 本地编译与单元测试（macOS）
 
 ```bash
-# 运行核心逻辑单元测试（TOTP / Parser / Model）
-clang -fobjc-arc -Isrc -framework Foundation \
-  src/Core/SGTOTPGenerator.m src/Core/SGTokenModel.m src/Core/SGTokenParser.m \
-  tests/test_core.m -o tests/run_tests && ./tests/run_tests
+# 一键运行核心逻辑单元测试（TOTP / Parser / Model）
+./scripts/build.sh test
 
 # 编译独立 arm64 dylib（用于 IPA 侧载，不依赖 Theos）
 ./scripts/build.sh dylib
@@ -104,6 +103,26 @@ clang -fobjc-arc -Isrc -framework Foundation \
 scp dist/com.steamguard.helper_*_iphoneos-arm64e.deb root@<device-ip>:/tmp/
 ssh root@<device-ip> "dpkg -i /tmp/com.steamguard.helper_*_iphoneos-arm64e.deb && killall 'Steam Mobile' || true"
 ```
+
+---
+
+### 真机诊断、观测与控制入口（AI 排障速查）
+
+- **统一日志**（`os_log`，subsystem `com.steamguard.helper`，前缀 `[SGHelper]`，严格脱敏）：
+  ```bash
+  # 真机查看最近 5 分钟插件日志
+  log show --last 5m --predicate 'subsystem == "com.steamguard.helper"' --style compact
+  ```
+- **Darwin 通知远程控制**（纯 CoreFoundation，越狱/侧载均可用）：
+  - `com.steamguard.helper.diag.dump`：向 Steam 沙盒 `tmp/sghelper_diag.json` 写出脱敏状态快照（含 Hook 安装状态、顶栏候选视图及 `accessibilityLabel` 探测结果、Keychain 读写 `OSStatus` 与脱敏账号摘要、AuthContext 命中情况）。
+  - `com.steamguard.helper.ui.open`：绕过顶栏按钮，直接从主线程拉起令牌管理面板。
+  ```bash
+  # 真机触发快照并读取（需在 Steam 运行时执行）
+  notifyutil -p com.steamguard.helper.diag.dump && sleep 1
+  cat /var/mobile/Containers/Data/Application/*/tmp/sghelper_diag.json
+  # 远程拉起令牌管理面板
+  notifyutil -p com.steamguard.helper.ui.open
+  ```
 
 ---
 

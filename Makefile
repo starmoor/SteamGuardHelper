@@ -7,6 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = SteamGuardHelper
 
 SteamGuardHelper_FILES = \
+	src/Core/SGDiagnostics.m \
 	src/Core/SGTOTPGenerator.m \
 	src/Core/SGTokenModel.m \
 	src/Core/SGTokenParser.m \

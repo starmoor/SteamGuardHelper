@@ -8,6 +8,7 @@ DIST_DIR="$ROOT_DIR/dist"
 mkdir -p "$DIST_DIR"
 
 SOURCES=(
+    src/Core/SGDiagnostics.m
     src/Core/SGTOTPGenerator.m
     src/Core/SGTokenModel.m
     src/Core/SGTokenParser.m
@@ -68,9 +69,27 @@ build_scheme() {
     fi
 }
 
+run_unit_tests() {
+    echo "=== Running core unit tests (macOS) ==="
+    local bin="/tmp/sghelper_test_core"
+    clang -fobjc-arc -Isrc -Wall -Wextra -Wno-unused-parameter \
+        -framework Foundation \
+        src/Core/SGTOTPGenerator.m \
+        src/Core/SGTokenModel.m \
+        src/Core/SGTokenParser.m \
+        tests/test_core.m \
+        -o "$bin"
+    "$bin"
+    rm -f "$bin"
+}
+
 TARGET_SCHEME="${1:-all}"
 
 case "$TARGET_SCHEME" in
+    test)
+        run_unit_tests
+        exit 0
+        ;;
     dylib)
         build_dylib_xcode
         ;;
@@ -85,7 +104,7 @@ case "$TARGET_SCHEME" in
         build_scheme "roothide" "${THEOS_ROOTHIDE:-$HOME/theos-roothide}"
         ;;
     *)
-        echo "Usage: $0 [all|dylib|roothide|rootless]"
+        echo "Usage: $0 [all|dylib|roothide|rootless|test]"
         exit 1
         ;;
 esac

@@ -1,4 +1,5 @@
 #import "SGKeychainStore.h"
+#import "SGDiagnostics.h"
 #import <Security/Security.h>
 
 NSString * const SGKeychainErrorDomain = @"com.steamguard.helper.keychain";
@@ -36,23 +37,28 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     CFTypeRef result = NULL;
     OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &result);
     if (status == errSecItemNotFound) {
+        [[SGDiagnostics sharedDiagnostics] recordKeychainReadStatus:status errorMessage:nil];
+        SGLogInfo(@"Keychain read: SteamGuard_1 not found (errSecItemNotFound)");
         return nil;
     }
     if (status != errSecSuccess) {
+        NSString *msg = [NSString stringWithFormat:@"读取 Keychain 失败 (OSStatus: %d)", (int)status];
+        [[SGDiagnostics sharedDiagnostics] recordKeychainReadStatus:status errorMessage:msg];
+        SGLogError(@"Keychain read failed (OSStatus=%d)", (int)status);
         if (error) {
             *error = [NSError errorWithDomain:SGKeychainErrorDomain
                                          code:status
-                                     userInfo:@{
-                NSLocalizedDescriptionKey: [NSString stringWithFormat:@"读取 Keychain 失败 (OSStatus: %d)", (int)status]
-            }];
+                                     userInfo:@{ NSLocalizedDescriptionKey: msg }];
         }
         return nil;
     }
 
     NSData *data = CFBridgingRelease(result);
     if (![data isKindOfClass:[NSData class]]) {
+        [[SGDiagnostics sharedDiagnostics] recordKeychainReadStatus:errSecDecode errorMessage:@"Keychain 返回非 NSData"];
         return nil;
     }
+    [[SGDiagnostics sharedDiagnostics] recordKeychainReadStatus:errSecSuccess errorMessage:nil];
     return data;
 }
 
@@ -86,15 +92,18 @@ static NSString * const kSGKeychainAccountKey = @"SteamGuard_1";
     }
 
     if (status != errSecSuccess) {
+        NSString *msg = [NSString stringWithFormat:@"写入 Keychain 失败 (OSStatus: %d)", (int)status];
+        [[SGDiagnostics sharedDiagnostics] recordKeychainWriteStatus:status errorMessage:msg];
+        SGLogError(@"Keychain write failed (OSStatus=%d)", (int)status);
         if (error) {
             *error = [NSError errorWithDomain:SGKeychainErrorDomain
                                          code:status
-                                     userInfo:@{
-                NSLocalizedDescriptionKey: [NSString stringWithFormat:@"写入 Keychain 失败 (OSStatus: %d)", (int)status]
-            }];
+                                     userInfo:@{ NSLocalizedDescriptionKey: msg }];
         }
         return NO;
     }
+    [[SGDiagnostics sharedDiagnostics] recordKeychainWriteStatus:errSecSuccess errorMessage:nil];
+    SGLogInfo(@"Keychain write succeeded (bytes=%lu)", (unsigned long)data.length);
     return YES;
 }
 
