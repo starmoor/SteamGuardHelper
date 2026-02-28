@@ -1,4 +1,5 @@
 #import "SGEntryInjector.h"
+#import "Core/SGDiagnostics.h"
 #import "UI/SGManagerViewController.h"
 #import "UI/SGTheme.h"
 #import <objc/runtime.h>
@@ -19,6 +20,16 @@ static IMP gOrigRCTViewLayoutSubviews = NULL;
 }
 
 - (void)start {
+    SGDiagnostics *diag = [SGDiagnostics sharedDiagnostics];
+    __weak typeof(self) weakSelf = self;
+    diag.onRequestOpenUI = ^{
+        [weakSelf presentManager];
+    };
+    diag.onRequestUIProbe = ^NSDictionary<NSString *, id> * {
+        return [weakSelf probeHeaderCandidates];
+    };
+    [diag start];
+
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(applicationDidBecomeActive)
                                                  name:UIApplicationDidBecomeActiveNotification
@@ -50,7 +61,10 @@ static IMP gOrigRCTViewLayoutSubviews = NULL;
 - (void)scanWindowForGuardHeaderBar {
     UIWindow *win = [self activeKeyWindow];
     if (win) {
+        [[SGDiagnostics sharedDiagnostics] recordHeaderScanWithSummary:[NSString stringWithFormat:@"window=%@ frame=%@", NSStringFromClass(win.class), NSStringFromCGRect(win.bounds)]];
         [self scanViewRecursivelyForHeaderBar:win depth:0];
+    } else {
+        [[SGDiagnostics sharedDiagnostics] recordHeaderScanWithSummary:@"no_active_key_window"];
     }
 }
 
@@ -88,18 +102,26 @@ static void SG_RCTViewLayoutSubviews(UIView *self, SEL _cmd) {
     dispatch_once(&onceToken, ^{
         Class rctViewCls = NSClassFromString(@"RCTViewComponentView");
         if (!rctViewCls) {
+            [[SGDiagnostics sharedDiagnostics] recordHookClassFound:NO didMoveHooked:NO layoutHooked:NO];
+            SGLogError(@"RCTViewComponentView not found; header bar hook skipped");
             return;
         }
+        BOOL didMoveOK = NO;
+        BOOL layoutOK = NO;
         Method mMove = class_getInstanceMethod(rctViewCls, @selector(didMoveToWindow));
         if (mMove) {
             gOrigRCTViewDidMoveToWindow = method_getImplementation(mMove);
             method_setImplementation(mMove, (IMP)SG_RCTViewDidMoveToWindow);
+            didMoveOK = YES;
         }
         Method mLayout = class_getInstanceMethod(rctViewCls, @selector(layoutSubviews));
         if (mLayout) {
             gOrigRCTViewLayoutSubviews = method_getImplementation(mLayout);
             method_setImplementation(mLayout, (IMP)SG_RCTViewLayoutSubviews);
+            layoutOK = YES;
         }
+        [[SGDiagnostics sharedDiagnostics] recordHookClassFound:YES didMoveHooked:didMoveOK layoutHooked:layoutOK];
+        SGLogInfo(@"RCTViewComponentView hook installed (didMove=%d, layout=%d)", didMoveOK, layoutOK);
     });
 }
 
@@ -180,6 +202,52 @@ static void SG_RCTViewLayoutSubviews(UIView *self, SEL _cmd) {
 
     [container addSubview:btn];
     objc_setAssociatedObject(container, kSGHeaderEntryInjectedKey, btn, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSString *detail = [NSString stringWithFormat:@"title='%@' container=%@ btn=%@", titleView.accessibilityLabel ?: @"", NSStringFromCGRect(container.bounds), NSStringFromCGRect(btn.frame)];
+    [[SGDiagnostics sharedDiagnostics] recordEntryButtonInjected:YES detail:detail];
+    SGLogInfo(@"Injected guard header entry button (%@)", detail);
+}
+
+- (void)collectTopBarCandidatesFromView:(UIView *)view
+                               inWindow:(UIWindow *)window
+                                  depth:(NSInteger)depth
+                                   into:(NSMutableArray<NSDictionary *> *)outList {
+    if (!view || depth > 14 || outList.count >= 6) return;
+    if (!view.hidden && view.alpha >= 0.5) {
+        CGRect winRect = [view convertRect:view.bounds toView:window];
+        if (winRect.size.width >= 280.0 && winRect.size.height >= 44.0 && winRect.size.height <= 180.0 && fabs(winRect.origin.y) <= 10.0) {
+            NSMutableArray<NSString *> *labels = [NSMutableArray array];
+            for (UIView *sub in view.subviews) {
+                if (sub.accessibilityLabel.length > 0 && labels.count < 8) {
+                    [labels addObject:sub.accessibilityLabel];
+                }
+            }
+            if (labels.count > 0 || objc_getAssociatedObject(view, kSGHeaderEntryInjectedKey) != nil) {
+                [outList addObject:@{
+                    @"class": NSStringFromClass(view.class) ?: @"",
+                    @"win_frame": NSStringFromCGRect(winRect),
+                    @"has_injected_btn": @(objc_getAssociatedObject(view, kSGHeaderEntryInjectedKey) != nil),
+                    @"subview_labels": labels
+                }];
+            }
+        }
+    }
+    for (UIView *sub in view.subviews) {
+        [self collectTopBarCandidatesFromView:sub inWindow:window depth:depth + 1 into:outList];
+    }
+}
+
+- (NSDictionary<NSString *, id> *)probeHeaderCandidates {
+    UIWindow *win = [self activeKeyWindow];
+    if (!win) {
+        return @{ @"active_window": @NO, @"candidates": @[] };
+    }
+    NSMutableArray<NSDictionary *> *candidates = [NSMutableArray array];
+    [self collectTopBarCandidatesFromView:win inWindow:win depth:0 into:candidates];
+    return @{
+        @"active_window": @YES,
+        @"window_bounds": NSStringFromCGRect(win.bounds),
+        @"candidates": candidates
+    };
 }
 
 #pragma mark - Presentation

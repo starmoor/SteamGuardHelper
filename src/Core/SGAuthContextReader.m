@@ -1,4 +1,5 @@
 #import "SGAuthContextReader.h"
+#import "SGDiagnostics.h"
 #import "SGTokenParser.h"
 
 static NSString * const kAuthContextKey = @"AuthContext_1";
@@ -97,6 +98,8 @@ static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e1
 + (nullable SGAuthContextInfo *)readCurrentAuthContext {
     NSString *storageDir = [self asyncStorageDirectory];
     if (storageDir.length == 0) {
+        [[SGDiagnostics sharedDiagnostics] recordAuthContextStorageDir:nil found:NO steamID:nil accountName:nil];
+        SGLogInfo(@"AuthContext: RCTAsyncLocalStorage_V1 directory not found");
         return nil;
     }
 
@@ -122,6 +125,8 @@ static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e1
     }
 
     if (rawAuthJSON.length == 0) {
+        [[SGDiagnostics sharedDiagnostics] recordAuthContextStorageDir:storageDir found:NO steamID:nil accountName:nil];
+        SGLogInfo(@"AuthContext: no AuthContext_1 payload found");
         return nil;
     }
 
@@ -129,8 +134,12 @@ static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e1
     [self extractInfoFromObject:rawAuthJSON intoInfo:info depth:0];
 
     if (info.steamID.length == 0 && info.accountName.length == 0) {
+        [[SGDiagnostics sharedDiagnostics] recordAuthContextStorageDir:storageDir found:NO steamID:nil accountName:nil];
+        SGLogInfo(@"AuthContext: payload parsed but no steamID/accountName extracted");
         return nil;
     }
+    [[SGDiagnostics sharedDiagnostics] recordAuthContextStorageDir:storageDir found:YES steamID:info.steamID accountName:info.accountName];
+    SGLogInfo(@"AuthContext matched: account=%@ steamid=%@", info.accountName ?: @"", SGMaskSteamID(info.steamID));
     return info;
 }
 
