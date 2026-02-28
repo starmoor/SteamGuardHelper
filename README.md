@@ -1,6 +1,6 @@
 # SteamGuardHelper
 
-[English](#english)
+[English](#english) · [截图](#截图--screenshots)
 
 在 iOS 版 Steam（`com.valvesoftware.Steam`）中直接导入、导出和管理 Steam Guard 令牌。
 
@@ -67,6 +67,8 @@
 ---
 
 # English
+
+[Screenshots](#截图--screenshots)
 
 Import, export, and manage Steam Guard tokens directly inside iOS Steam (`com.valvesoftware.Steam`).
 
