@@ -14,6 +14,7 @@ SteamGuardHelper_FILES = \
 	src/Core/SGKeychainStore.m \
 	src/Core/SGAuthContextReader.m \
 	src/UI/SGTheme.m \
+	src/UI/SGAccountCell.m \
 	src/UI/SGImportViewController.m \
 	src/UI/SGManagerViewController.m \
 	src/Hook/SGEntryInjector.m

@@ -1,4 +1,5 @@
 #import "SGEntryInjector.h"
+#import "Core/SGConstants.h"
 #import "Core/SGDiagnostics.h"
 #import "UI/SGManagerViewController.h"
 #import "UI/SGTheme.h"
@@ -100,7 +101,7 @@ static void SG_RCTViewLayoutSubviews(UIView *self, SEL _cmd) {
 - (void)installHeaderBarHookIfNeeded {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        Class rctViewCls = NSClassFromString(@"RCTViewComponentView");
+        Class rctViewCls = NSClassFromString(kSGRCTViewClassName);
         if (!rctViewCls) {
             [[SGDiagnostics sharedDiagnostics] recordHookClassFound:NO didMoveHooked:NO layoutHooked:NO];
             SGLogError(@"RCTViewComponentView not found; header bar hook skipped");
@@ -146,7 +147,7 @@ static void SG_RCTViewLayoutSubviews(UIView *self, SEL _cmd) {
         NSString *lbl = sub.accessibilityLabel;
         if (lbl.length == 0) continue;
         NSString *upper = [lbl uppercaseString];
-        if ([upper isEqualToString:@"STEAM 令牌"] || [upper isEqualToString:@"STEAM GUARD"]) {
+        if ([upper isEqualToString:kSGGuardHeaderTitleZH] || [upper isEqualToString:kSGGuardHeaderTitleEN]) {
             // 标题必须位于顶栏水平居中区域
             BOOL centered = fabs(CGRectGetMidX(sub.frame) - w / 2.0) < 40.0;
             BOOL validFrame = (sub.frame.origin.y >= 30.0 && sub.frame.size.height >= 16.0 && sub.frame.size.height <= 40.0);
@@ -188,11 +189,11 @@ static void SG_RCTViewLayoutSubviews(UIView *self, SEL _cmd) {
     UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
     btn.frame = CGRectMake(btnX, btnY, btnSize, btnSize);
     btn.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-    btn.backgroundColor = [UIColor colorWithRed:0x2A/255.0 green:0x2C/255.0 blue:0x34/255.0 alpha:1.0];
+    btn.backgroundColor = [SGTheme cardBackgroundColor];
     btn.layer.cornerRadius = 8.0;
     btn.layer.borderWidth = 0.5;
-    btn.layer.borderColor = [UIColor colorWithRed:0x3A/255.0 green:0x3E/255.0 blue:0x4A/255.0 alpha:1.0].CGColor;
-    btn.tintColor = [UIColor colorWithRed:0x1A/255.0 green:0x97/255.0 blue:0xFF/255.0 alpha:1.0];
+    btn.layer.borderColor = [SGTheme separatorColor].CGColor;
+    btn.tintColor = [SGTheme accentColor];
 
     UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:15.0 weight:UIImageSymbolWeightMedium];
     UIImage *icon = [UIImage systemImageNamed:@"key.fill" withConfiguration:cfg];

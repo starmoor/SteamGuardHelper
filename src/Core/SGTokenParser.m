@@ -1,4 +1,5 @@
 #import "SGTokenParser.h"
+#import "SGConstants.h"
 #import "SGTOTPGenerator.h"
 
 @implementation SGTokenValidationResult
@@ -43,7 +44,7 @@
 
 + (nullable NSString *)extractSteamIDFromDictionary:(NSDictionary *)dict {
     // 1. 顶层 steamid / steam_id / SteamID
-    for (NSString *key in @[@"steamid", @"steam_id", @"SteamID", @"steamId"]) {
+    for (NSString *key in @[kSGFieldSteamID, kSGFieldSteamIDSnake, kSGFieldSessionSteamID, @"steamId"]) {
         id val = dict[key];
         if ([val isKindOfClass:[NSString class]] && [(NSString *)val length] > 0) {
             return [(NSString *)val stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -53,9 +54,9 @@
         }
     }
     // 2. Session.SteamID (SDA .maFile)
-    id session = dict[@"Session"];
+    id session = dict[kSGFieldSession];
     if ([session isKindOfClass:[NSDictionary class]]) {
-        for (NSString *key in @[@"SteamID", @"steamid", @"steam_id"]) {
+        for (NSString *key in @[kSGFieldSessionSteamID, kSGFieldSteamID, kSGFieldSteamIDSnake]) {
             id val = session[key];
             if ([val isKindOfClass:[NSString class]] && [(NSString *)val length] > 0) {
                 return [(NSString *)val stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -172,7 +173,7 @@
     NSDictionary *rootDict = (NSDictionary *)root;
 
     // 情况 1：iOS 原生整包 JSON {"accounts": {"<steamid>": {...}}}
-    id accountsObj = rootDict[@"accounts"];
+    id accountsObj = rootDict[kSGKeychainRootAccountsKey];
     if ([accountsObj isKindOfClass:[NSDictionary class]]) {
         result.format = SGImportFormatIOSBundle;
         NSDictionary *accountsDict = (NSDictionary *)accountsObj;
@@ -202,7 +203,7 @@
     }
 
     // 情况 2 & 3：单账号 JSON（SDA .maFile 或 Android 导出 JSON / Steamguard-<steamid>）
-    BOOL hasSession = [rootDict[@"Session"] isKindOfClass:[NSDictionary class]];
+    BOOL hasSession = [rootDict[kSGFieldSession] isKindOfClass:[NSDictionary class]];
     result.format = hasSession ? SGImportFormatMaFile : SGImportFormatAndroidGuard;
 
     NSString *steamID = [self extractSteamIDFromDictionary:rootDict];
@@ -228,7 +229,7 @@
             accounts[token.steamID] = [token toIOSAccountDictionary];
         }
     }
-    NSDictionary *root = @{ @"accounts": accounts };
+    NSDictionary *root = @{ kSGKeychainRootAccountsKey: accounts };
     NSJSONWritingOptions opts = NSJSONWritingPrettyPrinted;
     if (@available(iOS 13.0, macOS 10.15, *)) {
         opts |= NSJSONWritingWithoutEscapingSlashes | NSJSONWritingSortedKeys;

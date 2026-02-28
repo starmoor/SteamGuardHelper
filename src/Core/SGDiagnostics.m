@@ -1,4 +1,5 @@
 #import "SGDiagnostics.h"
+#import "SGConstants.h"
 #import "SGKeychainStore.h"
 #import "SGTokenModel.h"
 #import <CoreFoundation/CoreFoundation.h>
@@ -8,8 +9,6 @@
 NSString * const SGDiagNotificationDump = @"com.steamguard.helper.diag.dump";
 NSString * const SGDiagNotificationOpenUI = @"com.steamguard.helper.ui.open";
 NSString * const SGDiagSnapshotFilename = @"sghelper_diag.json";
-
-static NSString * const kSGHelperVersion = @"0.1.0";
 
 static os_log_t SGSharedOSLog(void) {
     static os_log_t log = nil;
@@ -161,7 +160,7 @@ static void SGDiagDarwinCallback(CFNotificationCenterRef center,
                                     CFNotificationSuspensionBehaviorDeliverImmediately);
 
     SGLogInfo(@"Initialized v%@ in %@ (pid=%d); Darwin controls registered: %@, %@",
-              kSGHelperVersion,
+              kSGHelperVersionString,
               [[NSBundle mainBundle] bundleIdentifier] ?: @"unknown",
               getpid(),
               SGDiagNotificationDump,
@@ -246,7 +245,7 @@ static void SGDiagDarwinCallback(CFNotificationCenterRef center,
 
     @synchronized (self) {
         return @{
-            @"version": kSGHelperVersion,
+            @"version": kSGHelperVersionString,
             @"bundle_id": [[NSBundle mainBundle] bundleIdentifier] ?: @"unknown",
             @"pid": @(getpid()),
             @"injected_at": SGISO8601String(self.injectedAt),

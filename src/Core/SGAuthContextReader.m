@@ -1,10 +1,7 @@
 #import "SGAuthContextReader.h"
+#import "SGConstants.h"
 #import "SGDiagnostics.h"
 #import "SGTokenParser.h"
-
-static NSString * const kAuthContextKey = @"AuthContext_1";
-// md5("AuthContext_1") = 404119f5befb232bffe7739f61e19c00
-static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e19c00";
 
 @implementation SGAuthContextInfo
 @end
@@ -22,9 +19,9 @@ static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e1
 
     NSString *bundleID = [[NSBundle mainBundle] bundleIdentifier];
     if (bundleID.length > 0) {
-        [candidates addObject:[appSupport stringByAppendingPathComponent:[bundleID stringByAppendingPathComponent:@"RCTAsyncLocalStorage_V1"]]];
+        [candidates addObject:[appSupport stringByAppendingPathComponent:[bundleID stringByAppendingPathComponent:kSGAsyncStorageDirName]]];
     }
-    [candidates addObject:[appSupport stringByAppendingPathComponent:@"com.valvesoftware.Steam/RCTAsyncLocalStorage_V1"]];
+    [candidates addObject:[appSupport stringByAppendingPathComponent:[kSGSteamBundleID stringByAppendingPathComponent:kSGAsyncStorageDirName]]];
 
     for (NSString *path in candidates) {
         BOOL isDir = NO;
@@ -104,23 +101,23 @@ static NSString * const kAuthContextMD5Filename = @"404119f5befb232bffe7739f61e1
     }
 
     NSString *rawAuthJSON = nil;
-    NSString *manifestPath = [storageDir stringByAppendingPathComponent:@"manifest.json"];
+    NSString *manifestPath = [storageDir stringByAppendingPathComponent:kSGAsyncStorageManifestName];
     NSData *manifestData = [NSData dataWithContentsOfFile:manifestPath];
     if (manifestData.length > 0) {
         id manifestObj = [NSJSONSerialization JSONObjectWithData:manifestData options:0 error:nil];
         if ([manifestObj isKindOfClass:[NSDictionary class]]) {
-            id entry = manifestObj[kAuthContextKey];
+            id entry = manifestObj[kSGAuthContextKey];
             if ([entry isKindOfClass:[NSString class]]) {
                 rawAuthJSON = (NSString *)entry;
             } else if (entry == [NSNull null]) {
-                NSString *externalPath = [storageDir stringByAppendingPathComponent:kAuthContextMD5Filename];
+                NSString *externalPath = [storageDir stringByAppendingPathComponent:kSGAuthContextMD5Filename];
                 rawAuthJSON = [NSString stringWithContentsOfFile:externalPath encoding:NSUTF8StringEncoding error:nil];
             }
         }
     }
 
     if (rawAuthJSON.length == 0) {
-        NSString *externalPath = [storageDir stringByAppendingPathComponent:kAuthContextMD5Filename];
+        NSString *externalPath = [storageDir stringByAppendingPathComponent:kSGAuthContextMD5Filename];
         rawAuthJSON = [NSString stringWithContentsOfFile:externalPath encoding:NSUTF8StringEncoding error:nil];
     }
 

@@ -33,6 +33,7 @@ tweaks/steam/
     ├── Hook/
     │   └── SGEntryInjector.{h,m}   # 构造器启动、Runtime Hook RCTViewComponentView、顶栏扫描与钥匙按钮注入、弹出管理面板
     ├── Core/
+    │   ├── SGConstants.h           # 统一契约常量（Keychain / AsyncStorage / JSON 字段 / Hook 目标与标题白名单）
     │   ├── SGDiagnostics.{h,m}     # 统一 os_log 脱敏日志、Darwin 通知控制入口与运行时状态快照
     │   ├── SGKeychainStore.{h,m}   # 读写 iOS Steam 原生 Keychain（app:no-auth / SteamGuard_1）
     │   ├── SGAuthContextReader.{h,m} # 只读解析 React Native AsyncStorage（AuthContext_1）识别当前登录账号
@@ -41,6 +42,7 @@ tweaks/steam/
     │   └── SGTokenParser.{h,m}     # 三种导入格式识别（iOS 整包 / SDA .maFile / Android Steamguard）与字段校验
     └── UI/
         ├── SGManagerViewController.{h,m} # 令牌管理主界面（Hero 实时验证码卡片、恢复码、多账号列表、导出/删除）
+        ├── SGAccountCell.{h,m}     # 多账号列表单元格视图（当前登录徽章与实时验证码）
         ├── SGImportViewController.{h,m}  # 导入界面（文件选择、粘贴、缺失字段补填、实时验证码校验预览）
         └── SGTheme.{h,m}           # Steam 风格深色配色、导航栏样式与 Toast
 ```
