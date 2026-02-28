@@ -213,4 +213,4 @@ clang -fobjc-arc -Isrc -framework Foundation \
 
 ## 截图 / Screenshots
 
-<img src="assets/screenshot.jpg" width="300" alt="SteamGuardHelper 令牌管理界面">
+<img src="assets/screenshot.png" width="320" alt="SteamGuardHelper 令牌管理界面">
